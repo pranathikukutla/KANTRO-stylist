@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+    <title>Smart Document Library</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+
+        body{
+        font-family: Arial;
+        margin:40px;
+        }
+
+        button{
+        padding:10px;
+        margin:5px;
+        }
+
+        input{
+        padding:8px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>📚 Smart Document Library</h1>
+
+<h2>Create Document</h2>
+
+<input id="title" placeholder="Title">
+<input id="content" placeholder="Content">
+
+<button onclick="createDoc()">Create</button>
+
+<h2>Documents</h2>
+
+<button onclick="loadDocs()">Refresh</button>
+
+<ul id="docList"></ul>
+
+<h2>Memory Usage</h2>
+
+<canvas id="memoryChart" width="400" height="200"></canvas>
+
+<script>
+
+    const API="";
+
+    async function loadDocs(){
+
+    let res = await fetch("/api/documents");
+
+    let data = await res.json();
+
+    let list=document.getElementById("docList");
+
+    list.innerHTML="";
+
+    data.forEach(d=>{
+
+    let li=document.createElement("li");
+
+    li.innerText=d.title+" - "+d.content;
+
+    list.appendChild(li);
+
+    });
+
+    }
+
+    async function createDoc(){
+
+    let title=document.getElementById("title").value;
+    let content=document.getElementById("content").value;
+
+    await fetch("/api/documents",{
+
+    method:"POST",
+
+    headers:{"Content-Type":"application/json"},
+
+    body:JSON.stringify({
+
+    title:title,
+    content:content
+
+    })
+
+    });
+
+    loadDocs();
+
+    }
+
+    let ctx=document.getElementById("memoryChart");
+
+    let chart=new Chart(ctx,{
+    type:'line',
+    data:{
+    labels:[],
+    datasets:[{
+    label:"Memory MB",
+    data:[]
+    }]
+    }
+    });
+
+    async function loadMetrics(){
+
+    let res=await fetch("/api/monitor/system");
+
+    let data=await res.json();
+
+    let used=data.memory.usedMB;
+
+    chart.data.labels.push(new Date().toLocaleTimeString());
+
+    chart.data.datasets[0].data.push(used);
+
+    chart.update();
+
+    }
+
+    setInterval(loadMetrics,3000);
+
+</script>
+
+</body>
+</html>
